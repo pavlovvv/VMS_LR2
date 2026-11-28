@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Перевіряє ESLint-ом JS-файли з індексу (саме те, що потрапить у коміт).
+
+if ! npx --no-install eslint --version >/dev/null 2>&1; then
+  echo "pre-commit: ESLint не знайдено, виконайте 'npm install'." >&2
+  exit 1
+fi
+
+status=0
+while IFS= read -r -d '' file; do
+  git show ":$file" |
+    npx --no-install eslint --stdin --stdin-filename "$file" --no-warn-ignored || status=1
+done < <(git diff --cached --name-only -z --diff-filter=ACMR -- '*.js' '*.mjs' '*.cjs')
+
+if [ "$status" -ne 0 ]; then
+  echo "pre-commit: коміт відхилено, виправте помилки ESLint." >&2
+fi
+exit "$status"
